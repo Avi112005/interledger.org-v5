@@ -289,6 +289,7 @@ export {
   REPORT_FIELDS,
   findHiddenReportFields,
   isLiveReport,
+  keepReportsOfPublishedGrants,
   linkReportsToGrantees,
   reportFieldIdsToFetch,
   toGrantReport,
@@ -307,8 +308,8 @@ export {
   PROFILE_FIELDS,
   SLUG_PATTERN,
   findHiddenProfileFields,
+  keepPublishedGrantees,
   profileFieldIdsToFetch,
-  splitThematicTags,
   toGranteeProfile,
   toGranteeProfiles
 } from './main/airtableProfiles'

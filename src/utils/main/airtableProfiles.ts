@@ -9,7 +9,6 @@ import {
   describeValue,
   formatProblems,
   isRecordId,
-  isStringArray,
   nonBlankString,
   partitionRecordResults,
   readImageField,
@@ -19,8 +18,8 @@ import {
 // Record-shaping helpers for the grantee profile part of
 // scripts/import-airtable.ts. Profiles follow the grant report rules: a
 // profile with a required value missing, or a value of the wrong shape, fails
-// the whole sync and names the grantee. Every grantee in the table is public
-// (PRO-371), so there is no publish filter.
+// the whole sync and names the grantee. Only grantees with a published grant
+// are public, so keepPublishedGrantees runs before the checks.
 
 export const GRANTEE_TYPES: readonly GranteeType[] = [
   'Organisation',
@@ -42,12 +41,7 @@ export const PROFILE_FIELDS = {
   linkedIn: { id: 'fldK19CFIhfzCeRpB', name: 'LinkedIn' },
   bluesky: { id: 'fldKo5jpMoHJ2bN66', name: 'Bluesky' },
   grants: { id: 'fldc9Wi0mZwZXFeXA', name: 'Grants' },
-  logo: { id: 'fldbL8WbThpsKU9DB', name: 'Logo' },
-  grantCount: { id: 'fld2R3A3WDskWJmXN', name: 'Grant Count' },
-  totalCommitted: { id: 'fldsX9MyDsB37agxB', name: 'Total Committed' },
-  // Counts legacy forum reports, not the Published Reports table (Ayden).
-  legacyReportCount: { id: 'fld2exqSN9ftx6mB4', name: 'Published Reports' },
-  thematicTags: { id: 'fldXIj9KYq5l9Z3Qv', name: 'Thematic Tags' }
+  logo: { id: 'fldbL8WbThpsKU9DB', name: 'Logo' }
 } as const satisfies Record<string, { id: string; name: string }>
 
 type ProfileFieldKey = keyof typeof PROFILE_FIELDS
@@ -63,22 +57,6 @@ function isHttpUrl(value: string): boolean {
 
 function isGranteeType(value: unknown): value is GranteeType {
   return GRANTEE_TYPES.some((type) => type === value)
-}
-
-// Thematic Tags is a rollup over the grantee's grants, so Airtable sends one
-// comma-separated string that repeats a tag once per grant that has it.
-export function splitThematicTags(value: unknown): string[] | undefined {
-  if (value === undefined) return []
-  const parts = Array.isArray(value)
-    ? value
-    : typeof value === 'string'
-      ? value.split(',')
-      : undefined
-  if (!isStringArray(parts)) {
-    return undefined
-  }
-  const tags = parts.map((part) => part.trim()).filter((part) => part !== '')
-  return [...new Set(tags)].sort((a, b) => a.localeCompare(b, 'en'))
 }
 
 // Same placeholder approach as the report reader: a failed read records the
@@ -135,17 +113,6 @@ function createFieldReader(fields: Record<string, unknown>) {
         ? value
         : fail(key, 'linked record IDs', [])
     },
-    // Counts and sums are formulas and rollups. A broken one sends an
-    // { error } object instead of a number.
-    number(key: ProfileFieldKey): number {
-      const value = raw(key)
-      return typeof value === 'number' && Number.isFinite(value) && value >= 0
-        ? value
-        : fail(key, 'a number of 0 or more', 0)
-    },
-    tags(key: ProfileFieldKey): string[] {
-      return splitThematicTags(raw(key)) ?? fail(key, 'a list of tags', [])
-    },
     // The name shows next to the logo on the profile, so the logo itself is
     // decorative and has no alt text.
     logo(key: ProfileFieldKey): SyncedImageSource | null {
@@ -181,11 +148,7 @@ export function toGranteeProfile(
     twitter: read.optionalUrl('twitter'),
     linkedIn: read.optionalUrl('linkedIn'),
     bluesky: read.optionalUrl('bluesky'),
-    grantIds: read.recordIds('grants'),
-    grantCount: read.number('grantCount'),
-    totalCommitted: read.number('totalCommitted'),
-    legacyReportCount: read.number('legacyReportCount'),
-    thematicTags: read.tags('thematicTags')
+    grantIds: read.recordIds('grants')
   }
   const logoSource = read.logo('logo')
 
@@ -207,14 +170,15 @@ function findDuplicateSlugs(profiles: ParsedGranteeProfile[]): string[] {
 }
 
 // Shapes every grantee. One bad profile fails the whole set, with every bad
-// profile listed. Zero grantees means the table or the token broke, because
-// every grantee is public, so it fails too. Sorted by slug for stable diffs.
+// profile listed. Zero grantees means the table, the token or the directory
+// broke, because every published grant has a grantee, so it fails too. Sorted
+// by slug for stable diffs.
 export function toGranteeProfiles(
   records: RawTableRecord[]
 ): ParsedGranteeProfile[] | Error {
   if (records.length === 0) {
     return new Error(
-      'No grantees in the Grantees table — refusing to write empty profiles'
+      'No grantee with a published grant — refusing to write empty profiles'
     )
   }
   const { values: profiles, problems } = partitionRecordResults(
@@ -227,8 +191,11 @@ export function toGranteeProfiles(
   return profiles.sort((a, b) => a.content.slug.localeCompare(b.content.slug))
 }
 
-// Every Grantees field is public (PRO-371). A field hidden in the view is a
-// field programs took off the site, so the sync stops and names it.
+// Every Grantees field is public for a published grantee (PRO-371). A field
+// hidden in the view is a field programs took off the site, so the sync stops
+// and names it. Rollups over all grants (Grant Count, Total Committed,
+// Thematic Tags) are never fetched: they include grants the site does not
+// publish (INTORG-1491).
 export function findHiddenProfileFields(visibleFieldIds: string[]): string[] {
   return Object.values(PROFILE_FIELDS)
     .filter(({ id }) => !visibleFieldIds.includes(id))
@@ -237,4 +204,32 @@ export function findHiddenProfileFields(visibleFieldIds: string[]): string[] {
 
 export function profileFieldIdsToFetch(): string[] {
   return Object.values(PROFILE_FIELDS).map(({ id }) => id)
+}
+
+// Grants left out of the directory are left out on purpose: terminated or
+// disputed, or a grantee at risk if publicly tied to the funder (Ayden). The
+// Grantees view has no such filter, so the sync keeps only grantees with a
+// published grant, and only their published grants. It runs on the raw
+// records, before the checks, because a check error names the grantee in the
+// public log.
+export function keepPublishedGrantees(
+  records: readonly RawTableRecord[],
+  publishedGrantIds: ReadonlySet<string>
+): RawTableRecord[] {
+  return records.flatMap((record) => {
+    const grants = record.fields[PROFILE_FIELDS.grants.id]
+    const published = Array.isArray(grants)
+      ? grants.filter(
+          (id): id is string =>
+            typeof id === 'string' && publishedGrantIds.has(id)
+        )
+      : []
+    if (published.length === 0) return []
+    return [
+      {
+        ...record,
+        fields: { ...record.fields, [PROFILE_FIELDS.grants.id]: published }
+      }
+    ]
+  })
 }
