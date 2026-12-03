@@ -27,6 +27,7 @@ export {
 export { tryCatch, tryCatchAsync } from './shared/tryCatch'
 export { collectResults } from './shared/collectResults'
 export { foldSearchText } from './shared/foldSearchText'
+export { capitalize } from './shared/text'
 export { formatDocumentTitle } from './shared/documentTitle'
 export { twMerge } from './shared/twMerge'
 export { contentLangAttr } from './shared/contentLang'
@@ -126,6 +127,9 @@ export {
 export {
   type BreadcrumbItem,
   buildHomeBreadcrumb,
+  buildSummitListingBreadcrumbs,
+  buildSummitYearBreadcrumbs,
+  type SummitListingCrumbs,
   buildSectionEntryBreadcrumbs
 } from './main/breadcrumbs'
 export { getSectionPageLayout } from './main/sectionLayout'
@@ -334,7 +338,12 @@ export {
 } from './main/reportSections'
 
 // Main site: Formatting
-export { formatDateTime, formatDate, getDurationInMinutes } from './main/time'
+export {
+  formatDate,
+  formatSessionDate,
+  formatSessionTime,
+  getDurationInMinutes
+} from './main/time'
 
 // Main site: Media & UI
 export { detectVideoProvider } from './main/video'
@@ -382,6 +391,10 @@ export {
 } from './main/summit-talks-speakers'
 export { resolveSummitHome, type SummitHomeResolution } from './main/summitHome'
 export { summitBaseHref, summitYearHref } from './main/summitRoutes'
+export {
+  parseSessionLanguages,
+  translateSessionLanguage
+} from './main/sessionLanguages'
 
 // Main site: Images
 export {
