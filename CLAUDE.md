@@ -633,6 +633,33 @@ Same rules as `src/utils/` above, applied to the Strapi CMS layer. Import from `
 - Files inside `cms/src/utils/` keep their internal cross-imports as relative paths — never import from `@/utils` inside the utils folder itself.
 - `cms/src/api/utils.ts` is a thin convenience re-export for API lifecycle files — keep it delegating to `@/utils`, don't add logic to it.
 
+## One pathSlug Per Page (ADR-004)
+
+Every language serves a page at the same slug: `/about-us/` and
+`/es/about-us/`. A translation's `pathSlug` and filename equal its English
+original's (`localizes`); blog filenames may differ only in the date prefix.
+
+- **Strapi** keeps the locales equal: `pathSlugLocaleSync.ts`
+  (`cms/src/utils/`) moves the other locale on a rename and gives a new
+  translation the English slug. Its follow-up save sends the slug and the
+  shared scalar fields the editor sent (`section`; without them Strapi's i18n
+  copies the old value back), so `registerDocumentValidation` skips checks of
+  the whole entry for it (`isLocaleSlugFollowUp`); the slug checks still run.
+  The flat-section export names every locale's file after the saved row's
+  section, since Strapi copies a section change to the other locale only
+  after the export, from either language. A Spanish rename exports nothing
+  itself (`isEnglishFollowUpPending`): the English follow-up writes every
+  locale, so no file gets the old slug with the new section. Deleting an
+  English blog post re-exports its translations without `localizes`, so they
+  stay, unrouted; pages and flat entries delete their translations' files.
+  The field stays `localized: true`. ADR-004's Enforcement section explains
+  why.
+- **Repo edits** are checked by `src/schemas/translationSlugs.ts`, run by
+  `src/contentTranslationSlugs.test.ts` and by `pnpm sync:mdx`, which refuses
+  a mismatched translation: synced, it would rename the English entry.
+- `/es/` never belongs in a slug. Strapi strips it on save, and the frontmatter
+  schema rejects it.
+
 ## MDX Filenames
 
 Every MDX file under `src/content/` is named by the Strapi lifecycle that

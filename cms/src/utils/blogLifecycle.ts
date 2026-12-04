@@ -17,6 +17,7 @@ import {
   ckeditorFieldToParsedMarkdown
 } from './mdx'
 import { mdxSubpath } from './mdxFilenames'
+import { localeName } from './locales'
 import { generateBlurPlaceholder } from './imageBlurPlaceholder'
 import { BLOG_CONTENT_POPULATE } from './contentPopulate'
 import { toValidationError } from './contentValidation'
@@ -172,17 +173,6 @@ function abortedSaveError(reason: string): Error {
   )
 }
 
-/** Names an editor recognizes. An unknown code is left as the code. */
-const BLOG_VERSION_NAMES: Record<string, string> = {
-  en: 'English',
-  es: 'Spanish'
-}
-
-function blogVersionName(locale: string): string {
-  const code = locale.trim() || defaultLang
-  return BLOG_VERSION_NAMES[code] ?? code
-}
-
 /**
  * An English save rewrites the Spanish file too. Name the version that
  * failed, so the editor knows which entry to open. Field errors from
@@ -194,7 +184,7 @@ function blogExportError(
 ): errors.ValidationError {
   const validationError = toValidationError(error)
   return new errors.ValidationError(
-    `The ${blogVersionName(locale)} version could not be exported: ${validationError.message}`,
+    `The ${localeName(locale)} version could not be exported: ${validationError.message}`,
     validationError.details
   )
 }
@@ -487,9 +477,7 @@ export function createBlogLifecycle({ outputDir }: { outputDir: string }) {
       if (post instanceof Error) {
         // The editor is told the locale. The database text stays in the log.
         console.error(`⚠️  ${post.message}`)
-        return new Error(
-          `could not read the ${blogVersionName(locale)} version`
-        )
+        return new Error(`could not read the ${localeName(locale)} version`)
       }
       if (!post) continue
       const normalized = withNormalizedLocale(post)
@@ -532,6 +520,26 @@ export function createBlogLifecycle({ outputDir }: { outputDir: string }) {
         error
       )
       throw blogExportError(post.locale, error)
+    }
+  }
+
+  /**
+   * Re-export each translation of a deleted English post. With no English
+   * post to name, the file drops `localizes` and the translation stays,
+   * unrouted, with its Strapi entry: a `localizes` naming a deleted post
+   * fails every content check and the sync. Re-exported rather than edited,
+   * so the file keeps the blog's own frontmatter format.
+   *
+   * The English post is already gone, so a failure here can't stop the
+   * delete. `writeBlogPost` has logged it, and the content check names the
+   * file.
+   */
+  async function unlinkTranslations(documentId: string): Promise<void> {
+    for (const locale of LOCALES) {
+      if (locale === defaultLang) continue
+      const post = logFetchFailure(await fetchBlogPost(documentId, locale))
+      if (!post) continue
+      await tryCatchAsync(() => writeBlogPost(post, undefined))
     }
   }
 
@@ -638,7 +646,7 @@ export function createBlogLifecycle({ outputDir }: { outputDir: string }) {
       )
       if (unread.length > 0) {
         throw abortedSaveError(
-          `could not read the ${unread.map(blogVersionName).join(' or ')} version after saving`
+          `could not read the ${unread.map(localeName).join(' or ')} version after saving`
         )
       }
 
@@ -703,6 +711,7 @@ export function createBlogLifecycle({ outputDir }: { outputDir: string }) {
         post: { ...result, locale },
         englishSlug
       })
+      if (locale === defaultLang) await unlinkTranslations(result.documentId)
       const ctx: SyncContext = {
         slug: result.pathSlug,
         action: 'delete',

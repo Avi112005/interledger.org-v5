@@ -3,8 +3,10 @@
  * component so it can be tested. Save applies the same correction and the
  * same check, so the input only shows the editor early what save will do.
  */
+import { localeName } from './locales'
 import {
   isPathSlugFormatMessage,
+  isSameSlug,
   pathSlugFormatError,
   toCanonicalPathSlug
 } from './relativeLinks'
@@ -42,4 +44,27 @@ export function visiblePathSlugError(
   const fixed = value.trim() !== ''
   if (fixed && formError && isPathSlugFormatMessage(formError)) return undefined
   return formError
+}
+
+/**
+ * Whether the editor changed the slug from the saved one, judged by what save
+ * would store: `/About-Us/` or `/es/about-us/` for a saved `/about-us/` moves
+ * nothing. A field with no saved slug (a new entry or locale) has no page to
+ * move yet, and a blank one is `required`'s to report.
+ */
+export function isPathSlugChanged(saved: unknown, current: unknown): boolean {
+  if (typeof saved !== 'string' || saved.trim() === '') return false
+  if (typeof current !== 'string' || current.trim() === '') return false
+  return !isSameSlug(toCanonicalPathSlug(saved), toCanonicalPathSlug(current))
+}
+
+/**
+ * The notice under Save while the slug differs from the saved one. Every
+ * locale shares the slug (ADR-004), so the save moves the other locales'
+ * pages too. It names no slug: the notice is a live region, and a slug in it
+ * would be announced again on every keystroke.
+ */
+export function pathSlugChangeNotice(otherLocales: readonly string[]): string {
+  const others = otherLocales.map(localeName).join(' and ')
+  return `Saving also changes the ${others} path slug. Every language shares one path slug, so all versions of this page move to the new address.`
 }

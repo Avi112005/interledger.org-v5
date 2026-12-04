@@ -83,3 +83,46 @@ The current set up is the alternative.
 
 - Spanish URLs are not localized (e.g. `/es/about-us` instead of `/es/sobre-nosotros`). But translated slugs provide limited to no measurable SEO advantage — they do not justify the fragility, maintenance overhead, and translation friction of the current approach. This tradeoff has been reviewed and accepted by Jessica.
 - A one-time migration is required: existing translated-slug URLs must be 301-redirected to their new locale-prefix equivalents. The redirect list is finite and derivable from the current EN↔ES mapping.
+
+## Enforcement (INTORG-1394, 2026-12)
+
+Strapi stored a `pathSlug` per locale and accepted any value in each, so the
+rule above held only by convention. An English rename left the Spanish entry
+on its old slug, and `/es/` typed into a slug built the page at `/es/es/…`.
+It is now enforced in three places:
+
+- **Strapi keeps every locale on one slug.** `pathSlugLocaleSync.ts` is a
+  document-service middleware: a rename in either language moves the other,
+  and a new translation starts on the English slug. The other locale is saved
+  through the document service, after the save has passed its checks, so its
+  own checks and MDX lifecycles run. That save carries the slug and the
+  shared fields the editor sent (`section`); without them Strapi's i18n would
+  copy the old section back. A Spanish rename writes no files of its own:
+  the English entry still holds the old slug then, and Strapi copies the
+  section only after the English save, so an export would write files under
+  the old slug and the new section, possibly over another entry's. The
+  English follow-up writes every locale. The slug is checked in the other
+  locale, with exactly what will be written there, before anything is
+  written. As for any save,
+  an error that escapes a lifecycle hook later on rolls the database back but
+  can leave the files that save already wrote. The flat-content exporter
+  (FAQ, profile, report) does not throw: it logs a failed locale write, so the
+  save commits with that locale's file missing or stale.
+- **The editor is told.** A notice under Save says the other language's page
+  moves too (`PathSlugChangeNotice.tsx`). A leading `/es/` is stripped
+  (`toCanonicalPathSlug`) when the editor leaves the Path Slug field, and
+  again on save, which is the only place for the blog's `uid` field.
+- **Repo edits are checked.** `src/schemas/translationSlugs.ts` reports a
+  translation whose `pathSlug` or filename differs from its English
+  original's. `src/contentTranslationSlugs.test.ts` runs it over every
+  collection, and `pnpm sync:mdx` refuses such a file before its slug can
+  rename the English entry. Blog filenames keep a per-language date, so only
+  the part after the date has to match. The frontmatter schema rejects a slug
+  starting with `es/`.
+
+`pathSlug` stays `localized: true` in the schemas. Strapi's own sharing
+(`localized: false`) was not used: the blog's slug is a `uid`, which i18n
+always localizes, and i18n copies a shared field with a raw query after the
+save commits. That copy skips every document middleware, the slug checks
+included, and the MDX lifecycles cannot tell which document it changed, so a
+rename made on the Spanish entry would leave the old files behind.

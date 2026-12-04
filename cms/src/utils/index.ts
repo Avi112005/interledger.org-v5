@@ -74,7 +74,7 @@ export {
 } from './contentPopulate'
 
 // Locales
-export { defaultLang, LOCALES } from './locales'
+export { defaultLang, LOCALES, localeName } from './locales'
 
 // MDX filename derivation (lifecycles + scripts/check-mdx-filenames.ts).
 // The slug helpers behind these stay internal to mdxFilenames.ts, so a caller
@@ -139,7 +139,12 @@ export {
   type FieldError
 } from './contentValidation'
 export { relatedArticleSlugError } from './relatedArticleSlug'
-export { pathSlugOnBlur, visiblePathSlugError } from './pathSlugField'
+export {
+  isPathSlugChanged,
+  pathSlugChangeNotice,
+  pathSlugOnBlur,
+  visiblePathSlugError
+} from './pathSlugField'
 
 // Section-relative pathSlug uniqueness (cross-section content types)
 export {
@@ -150,6 +155,18 @@ export {
   type SectionScopedSlugCheck,
   type CrossCollectionSlugCheck
 } from './sectionScopedSlug'
+
+// One pathSlug for every locale of a document (ADR-004)
+export {
+  createPathSlugLocaleSync,
+  isEnglishFollowUpPending,
+  isLocaleSlugFollowUp,
+  planLocaleSlugs,
+  runAsLocaleSlugFollowUp,
+  type LocaleSlug,
+  type LocaleSlugWrite,
+  type PathSlugLocaleSyncDeps
+} from './pathSlugLocaleSync'
 
 // Admin UID helpers for slugs stored as /slug/
 export {
