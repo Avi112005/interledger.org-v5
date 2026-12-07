@@ -173,6 +173,11 @@
         {
           "label": "Research & Reports",
           "href": "/research-and-reports/"
+        },
+        {
+          "label": "Courses",
+          "href": "/learn.interledger.org",
+          "openInNewTab": true
         }
       ]
     },
