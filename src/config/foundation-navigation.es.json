@@ -173,6 +173,10 @@
         {
           "label": "Investigaciones e informes",
           "href": "/es/research-and-reports/"
+        },
+        {
+          "label": "Cursos (en inglés)",
+          "href": "/learn.interledger.org"
         }
       ]
     },
