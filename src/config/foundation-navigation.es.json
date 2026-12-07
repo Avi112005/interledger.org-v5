@@ -176,7 +176,7 @@
         },
         {
           "label": "Cursos (en inglés)",
-          "href": "/learn.interledger.org",
+          "href": "https://learn.interledger.org",
           "openInNewTab": true
         }
       ]
