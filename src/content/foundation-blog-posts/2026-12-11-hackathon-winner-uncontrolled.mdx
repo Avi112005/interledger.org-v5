@@ -1,0 +1,73 @@
+---
+title: 'Compas: Purpose-Driven Transfers'
+description: "A remittance is rarely just money. Someone abroad sends it so that a specific person can buy something specific: medicine for a mother or food for a family. But the person receiving it often can't use a digital wallet, so the money goes through an intermediary, like a brother, who may spend half of it on alcohol. The funder's intention is lost at the last step. The same pattern shows up in public policy. State food bonuses are meant for groceries, but once the money is in a wallet, nothing stops it from being spent elsewhere. When programs see that money is misused, they cut it, and the people that truly relied on it, and the shops that depended on that spending lose their income too."
+date: 2026-12-11
+pathSlug: /hackathon-winner-uncontrolled/
+draft: true
+featured: false
+locale: en
+featureImage: '/uploads/img/original/U_Ncontrolled_LI_50_4af2a0f891.jpg'
+featureImageBlur: 'data:image/webp;base64,UklGRpwAAABXRUJQVlA4IJAAAAAQBACdASoUAAoAPu1iqU2ppaQiMAgBMB2JbACdAB+U76KFbPMnjJn+mAD+0NXEVjMIPuGp1fqWgnzXlf4rE61vVHfmWDH+eRfyRsxUG+hsUt6P7/GOcw6I19K39lApRkc93zuQHL5zuWhZwOr9r0ItRvKWqe5+Y9ejJuDGjTYY72TfE1jCcwFuzUfR2PF8AAA='
+articleBios:
+  - author: 'Team UNcontrolled'
+    text: |
+      * [Alejandro Feria](< https://www.linkedin.com/in/alejandro-feria-gonzalez/>)
+      * [Daniel Ossa](< https://www.linkedin.com/in/dossav55/>)
+      * [Juan Quintero](https://www.linkedin.com/in/juan-fernando-quintero-perez-9097b7279/)
+      * [Yulian Bedoya](< https://www.linkedin.com/in/ybedoyab/>)
+    image: '/uploads/img/original/U_Ncontrolled_LI_50_4af2a0f891.jpg'
+    imageAlt: 'Team UNcontrolled'
+categories:
+  - 'News'
+  - 'Interledger Technology'
+relatedArticles:
+  - '/blog/hackathon-winner-onyield/'
+  - '/blog/hackathon-winner-capa8/'
+  - '/blog/hackathon-winner-devstroyers/'
+---
+
+<Paragraph>
+
+So we started with a simple question: how do you let someone send money with a purpose, and enforce that purpose, without taking custody of the money?
+
+We were picky about the answer. For every "what if…?" that exposed a real problem, we dropped the proposal. What survived is an idea we consider realistic and not the first one we thought of. We didn't only design a product, we asked how each actor would see it: the payer, the beneficiary, the wallet and the shop.
+
+### Compas moves permission, not money. 
+
+<br />
+Three roles make it work:
+
+- **Payer**: the person or program that funds the purchase. They create a mandate: a budget, an expiry date, a delegate and a purpose such as MEDICATION.
+- **Delegate**: the person at the counter, who starts a purchase on behalf of the beneficiary.
+- **Beneficiary**: the person the money is for. They never receive the funds directly.
+
+When the delegate pays, Compas checks the purchase against the mandate. If the merchant and the items fit the purpose, the payment goes out from the payer's wallet straight to the merchant's wallet. If they don't, the payment never starts. Our one-line summary: Open Payments enforces the consent and the cap, Compas enforces the purpose.
+
+Then a deterministic policy gate where every purchase goes through rules in this order:
+
+1.   Mandate checks: status, validity, delegate and remaining budget.
+2.   Purpose checks: the merchant's categories and the line items.
+3.   A decision: ALLOW, DENY or REVIEW.
+
+Only an ALLOW leads to an incoming payment, a quote and an outgoing payment. A DENY never calls createOutgoingPayment. The policy is plain code, and AI is advisory only: it can flag a merchant, but it can never authorize a payment.
+
+Privacy is built in by design. The only data sent to Open Payments is opaque: a mandate ID, a decision ID and an external reference, product details stay in Compas's own audit trail.
+
+Defining a shop's categories was the hardest design question. A shop declares its own categories when it registers, but a declaration alone isn't trustworthy. Each declared category gets a confidence level from two independent axes:
+
+- **Corroboration**: what independent sources say, such as the Cámara de Comercio registry or the wallet's own business verification. The merchant's own codes don't count.
+- **History**: how many distinct payers confirmed that purchases at this shop matched the category. Volume doesn't count, and a shop's own labels can only contradict.
+
+The result comes from a lookup table, not a weighted score. History alone never reaches HIGH. Only an independent attester can get there. The loader refuses any matrix file that breaks these rules, and each decision records the matrix version and the history it used, so it can be replayed later.
+
+The biggest lesson was learning how the fintech world approaches a problem. Every solution we looked at was realistic, and every one had obstacles: consent flows, test networks, registries that don't exist as APIs yet, and wallets that have to choose to adopt the product. We learned to treat "realistic" as something you show by documenting what isn't built yet, not by claiming it works.
+
+We're also honest about where we are. The Open Payments adapter is written and tested against an SDK test double. Our frontend surfaces for ARQ, Nequi, and Nequi Negocios are simulations. Payer authentication is not implemented yet, and it has to be before any real deployment.
+
+Thanks to the Interledger Foundation for organizing these events and promoting them!
+
+Follow the project, read the code and the trust matrix design, and open an issue if you see a gap:
+
+Repo: [https://github.com/ybedoyab/compas](https://github.com/ybedoyab/compas)
+
+</Paragraph>
