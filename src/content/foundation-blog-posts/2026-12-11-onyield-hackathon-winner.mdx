@@ -1,0 +1,62 @@
+---
+title: 'Pago al Toque: Hear the amount, Then Tap to Pay'
+description: 'Picture Doña Rosa buying bread and coffee at her neighborhood shop in Medellín. When it’s time to pay, the total appears on a screen she can’t read. She can ask someone to tell her the amount, but what would it take for her to check it herself?'
+date: 2026-12-11
+pathSlug: /onyield-hackathon-winner/
+draft: true
+featured: false
+locale: en
+featureImage: '/uploads/img/original/On_Yield_LI_2109cd045f.jpg'
+featureImageBlur: 'data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAACQBACdASoUAAoAPu1iqU2ppaQiMAgBMB2JbACdMoRwACoFbYNYdH4UDBjRtEAA/tl1S/2PnLYrvcJ4b3Z3ZvvlDgKeVGYGNkF2k2sUQEbLK1YrGL7AQAStrkzhH5x0NDjy00RxS7ddHSevqGxdU8I0qZjZTPnRoy3OuwDw1vBFSJD52As0FsgNDNRbLcpPVcIAAA=='
+articleBios:
+  - author: 'Team OnYield'
+    text: |
+      **Team Socials:**
+
+      * [Simón Sloan García Villa](https://www.linkedin.com/in/sim%C3%B3n-sloan-garc%C3%ADa-villa-9b469a335))
+      * [José Luis Perdomo Valenzuela](https://www.linkedin.com/in/jos%C3%A9-luis-perdomo-valenzuela-a54476357)
+      * [Diego Eduardo Chourio Garcia](https://www.linkedin.com/in/diego-chourio)
+      * [Jaider España](https://www.linkedin.com/in/jespanap)
+    image: '/uploads/img/original/55626840659_bf22b8d8ec_c_753f473f91.jpg'
+    imageAlt: 'Team OnYield'
+categories: []
+relatedArticles:
+  - '/blog/beyond-access-building-the-future-in-colombia/'
+  - '/blog/beyond-access-innovation-at-the-edges/'
+  - '/blog/open-payments-accelerator-2026-cohort/'
+---
+
+<Paragraph>
+
+That question came from something we see in our communities in Medellín. A payment can feel effortless to one person and require someone else’s help at the same counter. We started with blind people in mind, and we wanted the experience to work for people with low vision as well. We also saw how a simpler checkout could help older adults who struggle with payment apps, and even those of us who use them every day. Who wouldn’t want an easier way to pay?
+
+At Interledger’s Open Payments Hackathon in Medellín, we built **Pago al Toque** to explore that idea. Our team, OnYield, received the Innovation Award for the prototype.[ Hackathon recap (https://www.interledger.org/blog/open-payments-hackathon-medellin/)](/blog/open-payments-hackathon-medellin/)
+
+## **What happens between the two taps**
+
+The shopkeeper enters the amount on an Android phone with NFC. The customer taps a registered card, and the phone reads out the amount and the shop’s name. The customer lifts the card and taps it again to confirm. Once the card is set up, the customer can make that purchase without taking out a phone or navigating an app at the counter.<br /><br />We built the Android app in Kotlin and the backend in JavaScript with Node.js. We sketched the first screens in Figma and used AI to help turn those sketches into a working interface. We made the decisions about the flow as a team and tested it on a physical Android phone with NFC cards.
+
+Open Payments connects those two taps to a wallet payment. During setup, the wallet holder approves a permission with a weekly spending limit. After the customer confirms a purchase, our backend uses the Open Payments SDK to create an incoming payment for the merchant, get a quote from the payer’s wallet, and request the outgoing payment under the approved permission. It then checks whether the merchant received it. We tested this flow using accounts in Interledger’s test wallet. Testing it across different providers is still ahead of us.[ ](https://github.com/SSloan07/Hackaton-OnYield-VF#open-payments-en-el-proyecto)
+
+[Helpful links:](https://github.com/SSloan07/Hackaton-OnYield-VF#open-payments-en-el-proyecto)
+
+- [Project documentation](https://github.com/SSloan07/Hackaton-OnYield-VF#readme)
+- [How we built the prototype](https://github.com/SSloan07/Hackaton-OnYield-VF/blob/main/AI_USAGE.md)
+- [Project documentation](https://github.com/SSloan07/Hackaton-OnYield-VF#open-payments-en-el-proyecto)
+- [Open Payments documentation](https://openpayments.dev/overview/getting-started/)
+
+## **What we learned under pressure**
+
+It was our first time working together, and some of us had never met. We had more ideas than we could build, so we picked one experience we wanted to get right from end to end. Could someone tap a card, hear what they were being asked to pay, and make the decision themselves?
+
+Testing early gave us time to find problems, fix them, and try again. With the deadline approaching, getting one complete payment working taught us more than adding another feature would have.
+
+## **From the demo to a neighborhood shop**
+
+We’d love to see people like Doña Rosa and Don Pedro use Pago al Toque in shops here in Medellín. We want to work with blind and low-vision customers and local merchants to see how the whole experience holds up, from registering a card to finding the NFC reader and hearing the total in a busy shop. What we learn there will shape what we build next.
+
+We also hope to make a small contribution to financial inclusion in Latin America. For some people, getting access to financial services can feel like a chicken-and-egg problem. It’s hard to build a financial history when you already face barriers to using the services that help you build one. We want to start with something concrete and close to home: making an everyday purchase easier to make independently.
+
+If you’d like to help us test or improve Pago al Toque, you can find the team and explore the prototype on GitHub at the[ Pago al Toque repository](https://github.com/SSloan07/Hackaton-OnYield-VF).<br />
+
+</Paragraph>
