@@ -1,6 +1,6 @@
 ---
 title: 'Chasky: SMS as an Entry Point to Open Payments'
-description: '*Chasky* (also written *chasqui*) is the Quechua word for ”messenger”: the courier who receives and gives. The chasquis ran the relay routes of the Inca road network, carrying messages and goods across the Andes from hand to hand, in places no other channel could reach. Chasky does the same job in the digital age: it receives a message and delivers value.'
+description: 'Chasky (also written chasqui) is the Quechua word for ”messenger”: the courier who receives and gives. The chasquis ran the relay routes of the Inca road network, carrying messages and goods across the Andes from hand to hand, in places no other channel could reach. Chasky does the same job in the digital age: it receives a message and delivers value.'
 date: 2026-12-11
 pathSlug: /hackathon-winner-devstroyers/
 draft: true
@@ -28,6 +28,8 @@ relatedArticles:
 
 <Paragraph>
 
+_Chasky_ (also written _chasqui_) is the Quechua word for ”messenger”: the courier who receives and gives. The chasquis ran the relay routes of the Inca road network, carrying messages and goods across the Andes from hand to hand, in places no other channel could reach. Chasky does the same job in the digital age: it receives a message and delivers value.
+
 ## **Devstroyers · Open Payments Hackathon, Medellín, Colombia · 2026**
 
 Payments that reach where the internet doesn't. Chasky starts in Colombia, in Colombian pesos (COP).
@@ -48,13 +50,13 @@ The interface is a handful of short commands:
 
 ![image.png](/uploads/img/original/image_73acd5685c.png)
 
-The payer prepares a payment with \`P \<amount> \<alias>\`, Chasky answers with a four-digit confirmation code, and **nothing moves until that code comes back**. \`0\` cancels, \`1\` shows the last payment, \`9\` shows help. The long forms — \`PAGAR\`, \`CONFIRMAR\`, \`CANCELAR\`, \`ESTADO\`, \`AYUDA\` — keep working as compatible alternatives.
+The payer prepares a payment with `` `P <amount> <alias>` ``, Chasky answers with a four-digit confirmation code, and **nothing moves until that code comes back**. \`0\` cancels, \`1\` shows the last payment, \`9\` shows help. The long forms — \`PAGAR\`, \`CONFIRMAR\`, \`CANCELAR\`, \`ESTADO\`, \`AYUDA\` — keep working as compatible alternatives.
 
 Two details we are happy with. First, **recipients are addressed by alias only**: the SMS interface never shows, accepts or requires a phone number, so a payment request cannot leak the number of the person paying. Second, **the code is single-use**, expires in five minutes, allows a limited number of attempts and is stored only as a salted hash.
 
 ### **Under the hood**
 
-The backend is a Fastify + TypeScript service with a Next.js dashboard and PostgreSQL. It talks to wallets through Open Payments — GNAP grants, signed requests — and speaks SMS through a provider adapter: a single \`SmsProvider\` contract, so the transport can be replaced without touching the payment logic.
+The backend is a Fastify + TypeScript service with a Next.js dashboard and PostgreSQL. It talks to wallets through Open Payments — GNAP grants, signed requests — and speaks SMS through a provider adapter: a single `` `SmsProvider`  ``contract, so the transport can be replaced without touching the payment logic.
 
 That contract already paid for itself. The project ships two adapters: a \`mock\` provider that lets you exercise the entire flow locally with no credentials and no real messages, and [**Relayion**](https://relayion.com/docs), a real SMS provider whose adapter was contributed to the project by a teammate (more on that below). The Twilio adapter we used during the weekend was later retired in favour of Relayion — thanks to the interface, swapping providers touched the factory, not the payment logic.
 
