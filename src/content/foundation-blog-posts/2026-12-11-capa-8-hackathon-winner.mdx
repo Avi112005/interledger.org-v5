@@ -1,0 +1,100 @@
+---
+title: "Paying Shouldn't Need the Internet: How We Built Paygent on Open Payments"
+description: "At the Open Payments Hackathon in Medellín on October 16 and 17, 2026, our team, Capa 8, won the Inclusion Award with Paygent. We went in with one goal we all agreed on: payments should be available at all times, even when the internet isn't.  "
+date: 2026-12-11
+pathSlug: /capa-8-hackathon-winner/
+draft: true
+featured: false
+locale: en
+featureImage: '/uploads/img/original/Capa_8_LI_50_218429631e.jpg'
+featureImageBlur: 'data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAADwAwCdASoUAAoAPu1iqU2ppaOiMAgBMB2JbACdMoACtRqjfuIejuIEAP7cfYLt+F3vPJ1xf9LVB85baGoydd2WeDrtMeYVbJFKbopbMtdR3d4vEXoMRbfD86jQVgfj9faNSUGY9hR38hU0l2fuRSAr6eoEG9ZlM/krBbzldg1x9kZnqptfa7N6Gai2TM7LYXAAAA=='
+articleBios:
+  - author: 'Bibi Souza'
+    link: 'https://www.linkedin.com/in/bibschan/'
+    image: '/uploads/img/original/Headshot_Bibi_ce1afb12d1.jpg'
+    imageAlt: 'Bibi Souza'
+categories:
+  - 'News'
+  - 'Interledger Technology'
+relatedArticles:
+  - '/blog/open-payments-hackathon-medellin/'
+  - '/blog/beyond-access-building-the-future-in-colombia/'
+  - '/blog/beyond-access-innovation-at-the-edges/'
+---
+
+<Paragraph>
+
+## **About the team**
+
+We’re a team of CS & DS students at Universidad Pontificia Bolivariana 
+
+[Roy Sandoval ](https://linkedin.com/in/roysandovalviera)- ML Engineer & DS student at Universidad Pontificia Bolivariana
+
+[Luis Seoanes](https://www.linkedin.com/in/luis-angel-seoanes-b359482a4/) - Data Scientist & DS student at Universidad Pontificia Bolivariana 
+
+[Carlos Florez ](https://www.linkedin.com/in/carlos-andres-florez-vargas-980947328/)- Frontend developer & CS student at Universidad Pontificia Bolivariana
+
+[Pedro Gomez ](https://www.linkedin.com/in/pedro-gomez-desarrollador/)- Backend engineer & CS student at Universidad Pontificia Bolivariana
+
+## Context
+
+Colombia is a country where almost a quarter of its population lives in rural areas. Farmers, ranchers, drivers and all kinds of people in these areas go to work without ever having used a banking app, let alone knowing how it works. Not that it would matter for someone who barely has internet access, since everything moves through the one currency everybody knows how to use: cash. That was our real competitor. Colombia received a record [US$13.1 billion in remittances in 2025](https://www.valoraanalitik.com/remesas-a-colombia-lograron-nuevo-record-historico-en-2025-superaron-los-us13-000-millones/), according to figures from the country's central bank. But sending the money is only half of the story. The other half happens at the last mile, where in 2024 only [41.9% of households in rural areas and small towns had internet access](https://www.dane.gov.co/files/operaciones/ECV/cp-ECV-2024.pdf), against 72.5% in municipal centres.<br /> 
+
+This one is personal for me. A lot of expats and domestic expats (myself included) send money to their families to help cover expenses, and some of those families live in these same areas, where internet access is scarce. My grandma has had her phone for years and still struggles to use it, and bad internet is her worst enemy whenever she needs to make a transfer. She is not the only one. There are hundreds of families who struggle every day just to make a payment when they need it most. 
+
+We built on Open Payments because it is an open standard, which is exactly the point. But today it assumes three things about whoever pays: that they are online, that they have a browser to give consent, and that they have a wallet of their own. The new wave of AI shopping agents makes the same assumptions, just inside closed card ecosystems. Our mission was to remove those three assumptions without inventing a new payment rail and without anyone in the middle holding the money.
+
+## **How we built it**
+
+Everything starts with a real [GNAP grant](https://openpayments.dev/identity/grants/). A user approves an outgoing payment grant in their wallet, once, with a spending limit and a monthly renewal. We call it the root mandate, so keep that name in mind. From there, our Mandate Gateway carves out signed sub-mandates for people, devices and AI agents. Each one has its own limit and categories, and a branch can never spend more than its parent.<br /> 
+
+![image.png](/uploads/img/original/image_0d5253ede2.png)
+
+_The mandate tree from our demo. Permissions only narrow as you go down the tree._
+
+Every payment, whatever the channel, goes through one place: the gateway's /pay. It walks the chain from the leaf to the root and checks the limit, the category and the PIN. Then it reserves the spend under a lock, so two payments at the same moment can't break a limit together. Only then does it use Open Payments: an incoming payment on the merchant's wallet, a quote from the payer's wallet, and an outgoing payment under the payer's grant. The money goes straight from the payer's wallet to the shop. Nothing in the middle holds it.
+
+We didn’t stop there though. We built three different ways to pay:
+
+- If you have mobile data, you just show a QR code and the shop gets paid instantly.
+- With no phone service, your phone holds its own key and signs a voucher. The receiver’s app verifies it offline, and it settles as a normal Open Payments payment when the connection comes back. The risk is bounded by an offline cap, which our guardian agent raises after clean purchases and cuts after any alert.
+- And then there is my favorite: SMS. It is the one technology that keeps us all connected when everything else goes down. It was around long before smartphones, and not many people use it these days. Paygent works with any phone that has built-in SMS: you just text our number something like "I need my blood pressure pill". On the other end our AI agent understands the request, pays our inventory agent a micropayment to find which shop has it (an agent-to-agent payment over Open Payments), and asks to make the purchase. If the amount is above a threshold, it asks for their PIN, which is intercepted before it ever reaches the language model. The messages are real SMS, routed through an Android phone that acts as our gateway.
+
+No agent holds keys or money, every action lands in the user’s feed with its reason, and the rules live in code with tests, not in prompts. The Guardian can only restrict. Its decisions are deterministic rules, and the model only writes the explanation. If the model fails, the rules still answer.
+
+Users without a wallet get paid through Puntored's network, to their Bre-B key. In our prototype, the payment to Puntored's wallet is real and the final credit to the shopkeeper is simulated. That is an integration we propose, not one that exists today.
+
+Everything that moves money in Paygent runs on the Interledger test network with the [Test Wallet](https://wallet.interledger-test.dev/), so the money is test money, but the payments themselves are real Open Payments transactions. The shops in the village and their stock are synthetic. The stack is a TypeScript gateway built on the @interledger/open-payments Node SDK, a React web app that works offline, a Python service for the agents, and Postgres.<br /> 
+
+![image.png](/uploads/img/original/image_160160f392.png)
+
+_The life of one payment, from the user's one-time approval to the receipt._
+
+## **The experience**
+
+We switched from simulated to real payments on the test network early. It was a lot of hard work at the start, but it let us learn the hard lessons early and iterate fast. Every new failure (and there were plenty) got us closer to the final product. You need a high tolerance for failure, because at the end of the day you can’t learn much from wins.
+
+One of the most important skills in high-pressure environments is resourcefulness. Most of the time things don’t go as expected, and nothing prepares you for it. What saves you is not planning for every failure, but finding a new approach the moment one hits. We did exactly that, multiple times.
+
+I remember we couldn’t find a free SMS provider that fit our stack, and broke students can’t afford 50 USD just to demo something. Paying would probably have been easier, but it wasn’t what we wanted to do. So we turned my own Android phone into an SMS gateway that anyone could text. We changed our approach dozens of times, in under 5 minutes. 
+
+Building with real money on the rails left us three lessons:
+
+1. Inclusion means asking for nothing new. Your family member doesn't need an app, an account or a wallet. They send an SMS, and whoever receives the payment gets it on the phone they already have.
+2. The permission shouldn't depend on the channel. The same grant pays by QR, with no signal, or by SMS. Including more people means opening another door to the same rail.
+3. Delegation should be native. We built it with sub-mandates in our gateway, and we think it belongs in the standard.
+
+## **What's next**
+
+Here is what we would like to explore next:
+
+- Delegation in the standard. Proposing delegated grants with sub-limits to the Open Payments community, so no one has to rebuild our gateway to share a permission.
+- Safer offline payments. Offline vouchers carry a small risk if the payer's wallet runs out before they settle. A way to reserve funds would remove it.
+- A voice agent. Many older people don't write SMS fluently. The same agent, on a phone call, with the PIN typed, would remove that barrier.
+- A payment history that opens doors. Every voucher and payment is signed, so a shopkeeper's sales can become the basis for a first microcredit, shared only with the owner's consent.
+
+## <br /><br />Material
+
+[Github repo - Paygent](http://github.com/luisseoanes/paygent)
+
+</Paragraph>
