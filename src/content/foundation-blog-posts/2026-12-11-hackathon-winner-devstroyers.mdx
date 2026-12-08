@@ -1,0 +1,126 @@
+---
+title: 'Chasky: SMS as an Entry Point to Open Payments'
+description: '*Chasky* (also written *chasqui*) is the Quechua word for ”messenger”: the courier who receives and gives. The chasquis ran the relay routes of the Inca road network, carrying messages and goods across the Andes from hand to hand, in places no other channel could reach. Chasky does the same job in the digital age: it receives a message and delivers value.'
+date: 2026-12-11
+pathSlug: /hackathon-winner-devstroyers/
+draft: true
+featured: false
+locale: en
+featureImage: '/uploads/img/original/Destroyers_LI_26b5cfc35a.jpg'
+featureImageBlur: 'data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAACQBACdASoUAAoAPu1iqU2ppaQiMAgBMB2JbACdDKVQLMj3MeViL/FQUVCrgoAA/tyR6vA4JUlj1Wg5o9zZKpDZ4/Tvi4tfNgnTk57nPeIUlgwGL+OtfBYuuyD0dS89Gqn6ZtgU6Vfx485unb35hWw8V2VT9boKQp6QApEldoqqSQ+r/Wmc8ROYCgvC4gR60oAAAA=='
+articleBios:
+  - author: 'Team Devstroyers'
+    text: |
+      **Devstroyers:**
+
+      * **Juan Jaramillo Silva**
+      * **Sergio Martinez Marin**
+      * **Alexander Correa Velez**
+      * **José Luis Manco Velásquez**
+categories:
+  - 'Interledger Technology'
+  - 'News'
+relatedArticles:
+  - '/blog/beyond-access-building-the-future-in-colombia/'
+  - '/blog/open-payments-accelerator-2026-cohort/'
+  - '/blog/why-access-isnt-enough-new-research-project-explore-barriers-financial-inclusion-colombia/'
+---
+
+<Paragraph>
+
+## **Devstroyers · Open Payments Hackathon, Medellín, Colombia · 2026**
+
+Payments that reach where the internet doesn't. Chasky starts in Colombia, in Colombian pesos (COP).
+
+### **About the project**
+
+Digital payments usually start with a download. To pay with your phone today you need a smartphone, a data plan, and an app store account — three requirements that quietly exclude the people who depend on cash the most.
+
+Chasky asks a simpler question: what if a text message were enough?
+
+The idea is to put an Open Payments account behind an SMS conversation. A person sends a payment instruction as a text; a backend receives it, authenticates the sender, resolves the recipient, executes the payment over Open Payments — the protocol maintained by the Interledger Foundation — and answers by text with the result. No app to install, no data plan on the phone, no QR code to scan.
+
+We want to be precise about one thing, because it is easy to overstate: the phone does not need mobile data to send an SMS, but the service behind it does. Chasky still depends on a reachable backend, on an SMS provider, and on payment infrastructure answering over the network. What the project removes is the requirement that the \*user\* owns a capable device or a data plan. This is an exploration of how these pieces fit together — not a claim that payments can happen without internet infrastructure.
+
+### **How it works**
+
+The interface is a handful of short commands:
+
+![image.png](/uploads/img/original/image_73acd5685c.png)
+
+The payer prepares a payment with \`P \<amount> \<alias>\`, Chasky answers with a four-digit confirmation code, and **nothing moves until that code comes back**. \`0\` cancels, \`1\` shows the last payment, \`9\` shows help. The long forms — \`PAGAR\`, \`CONFIRMAR\`, \`CANCELAR\`, \`ESTADO\`, \`AYUDA\` — keep working as compatible alternatives.
+
+Two details we are happy with. First, **recipients are addressed by alias only**: the SMS interface never shows, accepts or requires a phone number, so a payment request cannot leak the number of the person paying. Second, **the code is single-use**, expires in five minutes, allows a limited number of attempts and is stored only as a salted hash.
+
+### **Under the hood**
+
+The backend is a Fastify + TypeScript service with a Next.js dashboard and PostgreSQL. It talks to wallets through Open Payments — GNAP grants, signed requests — and speaks SMS through a provider adapter: a single \`SmsProvider\` contract, so the transport can be replaced without touching the payment logic.
+
+That contract already paid for itself. The project ships two adapters: a \`mock\` provider that lets you exercise the entire flow locally with no credentials and no real messages, and [**Relayion**](https://relayion.com/docs), a real SMS provider whose adapter was contributed to the project by a teammate (more on that below). The Twilio adapter we used during the weekend was later retired in favour of Relayion — thanks to the interface, swapping providers touched the factory, not the payment logic.
+
+In the payment path:
+
+- **Keys stay server-side**. The phone never holds a credential; the backend signs the requests to the wallet.
+- **Grants are limited permissions**. Moving money requires an outgoing-payment grant the account owner approved, with a spending limit. A grant can carry a repeating budget window (\`limits.interval\`) for monthly allowances.
+- **Access tokens rotate before they expire**. The backend schedules a rotation at T-120s and stores the new token. When a token is already dead, the grant is marked \`requires_reconsent\` — an explicit state, never a silent failure and never a silent retry.
+- **Webhooks are verified against the raw body**. The provider's HMAC-SHA256 signature is checked over the bytes that actually arrived, with a constant-time comparison, and only \`inbound\` events are accepted.
+- **Confirmation is atomic**. The pending payment is claimed with a conditional update, so repeating the code — or a duplicate arriving concurrently — never debits twice.
+
+<br />
+Chasky currently settles on the **Interledger Test Wallet**, with play money.
+Running our own Rafiki stack is on the roadmap, not in the demo.
+
+### **The backend is the point**
+
+The most useful thing we took from the hackathon was not the SMS. It was that the SMS is interchangeable.
+
+The channel is an edge, but the backend is where the actual work happens: it receives a message from wherever it arrived, interprets it, talks to the payment infrastructure and sends the answer back out through the medium that fits. Change the medium — a WhatsApp message, a USSD session, a phone call, a chatbot, and, why not, smoke signals — and the payment core does not change.
+
+That reframing is what makes the project interesting beyond its demo. SMS is simply the most widely available channel we could reach with the resources we had, not a claim about where the idea should stop.
+
+### **What we learned building it**
+
+The hardest part of the hackathon was not Open Payments. It was the SMS gateway. Most of what we found online pointed straight at Twilio, and getting that path to work was a challenge in itself; we needed to look beyond the obvious route.
+
+The breakthrough came from a teammate, @Another-DevX, who shared a repository that pointed us at a different approach — a provider we had not considered, behind an interface that let us try it without rewriting anything. Their contribution is in the repository today as the Relayion adapter, and it is the clearest example of the lesson we keep repeating: the work was not to invent a technology, but to find the right connection between technologies that already existed. It is also the part of this story that belongs to this community — the breakthrough came from something one person shared, not from something one person invented.
+
+The same lesson reappeared in the way the team worked. We trusted each other's expertise without needing to agree on everything, and that trust produced a real flow: each contribution unblocked the next, and nobody had to solve every problem in the same way.
+
+We also arrived with an open question about where AI agents and chatbots belong in a build like this. Two days later we had a practical answer, and we did not leave it in a drawer: the project ships an \`AI_USAGE.md\` and a \`prompts/\` log that satisfy the hackathon's AI policy — every tool we used, what it was used for, and what it cost. It changed how we approached development, and it made it more important to understand how people, tools and different forms of intelligence work with each other. Which is, in the end, the same thing we learned from one another.
+
+### **Winning The Community Award**
+
+Chasky received the **Community Award** — a TWIF award worth USD $5,000 — with the recognition presented through the hackathon and the Interledger Foundation.
+
+For us the award is less a verdict on the idea than a vote of confidence in the method behind it: find the alternative route, share what you know, trust the people you are working with.
+
+### **Where Chasky is today, and what comes next**
+
+Chasky is a **working proof of concept** that validates the whole loop on the Interledger test network: a text message in, a real Open Payments transfer between wallets, and a text message back. The repository contains the SMS command engine, alias-based recipients, code confirmation, grant-limited spending, a web dashboard, and a local mode that runs the whole flow without credentials.
+
+The roadmap ahead, in our own order of urgency:
+
+- **Hardening**. Payment follow-up and SMS notification when the network confirms; token rotation; observability and audit; retry and idempotency review; load tests.
+- **Carrier-grade SMS**. Two-way SMS on a dedicated number, failover across providers, delivery receipts, throughput management and anti-fraud controls.
+- **Our own Interledger stack**. Run Rafiki so Chasky issues wallet addresses and settles by itself instead of depending on a third-party test wallet — and move to Rhyza when it is released.
+- **Onboarding and custody, entirely by SMS**. Phone number as identity, verification code, PIN and tiered limits, with the licensing and KYC/AML tiers that phase requires.
+- **Ecosystem**. USSD as a complementary channel, merchant tooling, a cash-in/cash-out agent network — and then other countries, each with its own regulatory review.
+
+Before any of it carries real money, four things need testing rather than assuming:
+
+- **Reliability of SMS as an instruction channel** — malformed messages, delayed delivery, duplicated requests, carrier-side failures.
+- **Security under real conditions** — stolen phones, SIM swaps, a code read over someone's shoulder, replay attempts, and a phishing message that does not come from us.
+- **Operating cost** — what each transaction actually costs once provider prices, per-message prices and settlement fees are counted. This decides whether the model works for small amounts.
+- **Confirmation clarity** — whether someone reading a single SMS on a small screen knows exactly what was paid, and to whom.
+
+**Links**
+
+- [**Repository**](< https://github.com/Noisk8/Chasky>)
+- [**Live demo**](< https://frontend-production-ea71.up.railway.app/>)
+- [**Demo video**](< https://www.youtube.com/watch?v=jM8o0tNt7ao>)
+- **Pitch deck (PDF)**: \`presentacion/Chasky — SMS Open Payments · Pitch Deck.pdf\` (in the repository)
+- **Docs**: SMS commands · Relayion adapter · Grants · Test Wallet (in \`backend/docs/\`)
+
+<br />
+
+</Paragraph>
